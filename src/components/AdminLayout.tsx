@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { authService } from "@/services/authService";
 import { Button } from "@/components/ui/button";
-import { Users, Calendar, ClipboardCheck, Bell, BarChart3, LogOut } from "lucide-react";
+import { Users, Calendar, ClipboardCheck, Bell, BarChart3, LogOut, UserPlus } from "lucide-react";
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -15,6 +15,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
   const navItems = [
     { href: "/admin/students", label: "Students", icon: Users },
     { href: "/admin/clubs", label: "Clubs", icon: Calendar },
+    { href: "/admin/memberships", label: "Memberships", icon: UserPlus },
     { href: "/admin/attendance", label: "Attendance", icon: ClipboardCheck },
     { href: "/admin/notifications", label: "Notifications", icon: Bell },
     { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },

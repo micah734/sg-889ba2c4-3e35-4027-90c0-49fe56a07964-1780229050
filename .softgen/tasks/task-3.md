@@ -1,6 +1,6 @@
 ---
 title: Club Management & Membership Assignment
-status: todo
+status: done
 priority: high
 type: feature
 tags: [admin, clubs]
@@ -13,9 +13,9 @@ position: 2
 Admin creates clubs with schedule details, system generates unique attendance links and QR codes, assign students to clubs with one-per-day constraint.
 
 ## Checklist
-- [ ] Create ClubList component with create/edit/delete actions
-- [ ] Create ClubForm (name, day_of_week, start_time, end_time)
-- [ ] Generate unique attendance link on club creation (UUID-based slug)
-- [ ] Generate QR code for attendance link (use qrcode.react library)
-- [ ] Create ClubMembership component: select club, assign students with day validation
-- [ ] Display assigned students per club with remove action
+- [x] Create ClubList component with create/edit/delete actions
+- [x] Create ClubForm (name, day_of_week, start_time, end_time)
+- [x] Generate unique attendance link on club creation (UUID-based slug)
+- [x] Generate QR code for attendance link (use qrcode.react library)
+- [x] Create ClubMembership component: select club, assign students with day validation
+- [x] Display assigned students per club with remove action
