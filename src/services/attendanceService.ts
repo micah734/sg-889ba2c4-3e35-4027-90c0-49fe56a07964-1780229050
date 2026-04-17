@@ -114,6 +114,19 @@ export const attendanceService = {
     return data;
   },
 
+  async updateSession(sessionId: string, updates: { is_locked?: boolean }) {
+    const { data, error } = await supabase
+      .from("attendance_sessions")
+      .update(updates)
+      .eq("id", sessionId)
+      .select()
+      .single();
+
+    console.log("updateSession:", { data, error });
+    if (error) throw error;
+    return data;
+  },
+
   async toggleSessionLock(sessionId: string, isLocked: boolean) {
     const { data, error } = await supabase
       .from("attendance_sessions")
