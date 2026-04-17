@@ -48,7 +48,7 @@ export const attendanceService = {
     records: Array<{
       student_id: string;
       status: "present" | "excused" | "unexcused";
-      hours_attended?: number;
+      hours?: number;
     }>
   ) {
     const { data, error } = await supabase
@@ -58,7 +58,7 @@ export const attendanceService = {
           session_id: sessionId,
           student_id: r.student_id,
           status: r.status,
-          hours_attended: r.hours_attended || null,
+          hours: r.hours || null,
         }))
       )
       .select();
@@ -72,7 +72,7 @@ export const attendanceService = {
     recordId: string,
     updates: {
       status?: "present" | "excused" | "unexcused";
-      hours_attended?: number | null;
+      hours?: number | null;
       admin_override?: boolean;
     }
   ) {

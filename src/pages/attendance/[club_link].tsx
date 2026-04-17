@@ -99,7 +99,7 @@ export default function AttendancePage() {
       const records = students.map((member) => ({
         student_id: member.student_id,
         status: attendanceData[member.student_id] as "present" | "excused" | "unexcused",
-        hours_attended: attendanceData[member.student_id] === "present" ? 1 : undefined,
+        hours: attendanceData[member.student_id] === "present" ? 1 : undefined,
       }));
 
       await attendanceService.submitAttendance(session.id, records);
