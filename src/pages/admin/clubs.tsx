@@ -68,7 +68,7 @@ export default function ClubsPage() {
     setSelectedClub(club);
     setFormData({
       name: club.name,
-      day_of_week: club.day_of_week,
+      day_of_week: club.day_of_week.charAt(0).toUpperCase() + club.day_of_week.slice(1),
       start_time: club.start_time,
       end_time: club.end_time,
       time_window_minutes: club.time_window_minutes || 30,
@@ -130,6 +130,8 @@ export default function ClubsPage() {
     toast({ title: "Link copied to clipboard" });
   };
 
+  const capitalize = (str: string) => str.charAt(0).toUpperCase() + str.slice(1);
+
   return (
     <AdminLayout>
       <div className="space-y-6">
@@ -168,7 +170,7 @@ export default function ClubsPage() {
                     <TableRow key={club.id}>
                       <TableCell className="font-medium">{club.name}</TableCell>
                       <TableCell>
-                        <Badge variant="outline">{club.day_of_week}</Badge>
+                        <Badge variant="outline">{capitalize(club.day_of_week)}</Badge>
                       </TableCell>
                       <TableCell>
                         {club.start_time} - {club.end_time}

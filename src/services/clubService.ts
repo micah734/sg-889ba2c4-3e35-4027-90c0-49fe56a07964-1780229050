@@ -51,7 +51,11 @@ export const clubService = {
     
     const { data, error } = await supabase
       .from("clubs")
-      .insert({ ...club, attendance_link: attendanceLink })
+      .insert({ 
+        ...club, 
+        day_of_week: club.day_of_week.toLowerCase(),
+        attendance_link: attendanceLink 
+      })
       .select()
       .single();
     
@@ -61,9 +65,14 @@ export const clubService = {
   },
 
   async updateClub(id: string, updates: Partial<Club>) {
+    const updateData = { ...updates };
+    if (updateData.day_of_week) {
+      updateData.day_of_week = updateData.day_of_week.toLowerCase();
+    }
+    
     const { data, error } = await supabase
       .from("clubs")
-      .update(updates)
+      .update(updateData)
       .eq("id", id)
       .select()
       .single();
