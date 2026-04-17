@@ -1,6 +1,6 @@
 ---
 title: Teacher Attendance Marking Interface
-status: todo
+status: done
 priority: high
 type: feature
 tags: [teacher, attendance]
@@ -13,11 +13,11 @@ position: 3
 Public attendance page accessible via unique club link, displays student roster, teacher marks present/unexcused absence, time window enforcement with override option.
 
 ## Checklist
-- [ ] Create /attendance/[club_link] page (public, no auth required)
-- [ ] Fetch club details and student roster for the club
-- [ ] Display club info (name, day, time) and today's date
-- [ ] Create AttendanceForm: student list with present/unexcused radio buttons
-- [ ] Check if attendance session exists for today, create if not
-- [ ] Validate submission time window (configurable in club settings)
-- [ ] Show "outside time window" warning with override checkbox
-- [ ] Submit attendance records and prevent duplicate submissions
+- [x] Create /attendance/[club_link] page (public, no auth required)
+- [x] Fetch club details and student roster for the club
+- [x] Display club info (name, day, time) and today's date
+- [x] Create AttendanceForm: student list with present/unexcused radio buttons
+- [x] Check if attendance session exists for today, create if not
+- [x] Validate submission time window (configurable in club settings)
+- [x] Show "outside time window" warning with override checkbox
+- [x] Submit attendance records and prevent duplicate submissions
