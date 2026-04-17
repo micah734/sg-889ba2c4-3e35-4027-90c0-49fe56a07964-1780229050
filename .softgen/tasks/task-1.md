@@ -1,6 +1,6 @@
 ---
 title: Database Schema & Authentication Setup
-status: in_progress
+status: done
 priority: urgent
 type: feature
 tags: [backend, database, auth]
@@ -13,11 +13,11 @@ position: 0
 Create all database tables with proper relationships, constraints, and RLS policies. Set up admin authentication and profiles trigger.
 
 ## Checklist
-- [ ] Create admins table with profiles trigger
-- [ ] Create students table with unique student_id constraint
-- [ ] Create clubs table with unique attendance_link and QR code storage
-- [ ] Create club_memberships table with unique constraint (student + day)
-- [ ] Create attendance_sessions table
-- [ ] Create attendance_records table
-- [ ] Create admin_notifications table
-- [ ] Set up RLS policies: T1 for admin tables, T2 for public read + auth write, T3 for teacher attendance access
+- [x] Create admins table with profiles trigger
+- [x] Create students table with unique student_id constraint
+- [x] Create clubs table with unique attendance_link and QR code storage
+- [x] Create club_memberships table with unique constraint (student + day)
+- [x] Create attendance_sessions table
+- [x] Create attendance_records table
+- [x] Create admin_notifications table
+- [x] Set up RLS policies: T1 for admin tables, T2 for public read + auth write, T3 for teacher attendance access
