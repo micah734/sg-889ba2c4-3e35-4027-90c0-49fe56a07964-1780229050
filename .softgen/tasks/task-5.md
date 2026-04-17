@@ -1,6 +1,6 @@
 ---
 title: Admin Attendance Override & Session Management
-status: todo
+status: done
 priority: medium
 type: feature
 tags: [admin, attendance]
@@ -10,11 +10,13 @@ position: 4
 ---
 
 ## Notes
-Admin views all attendance sessions, edits any record with present (hours), excused absence, unexcused absence options, reopen locked sessions.
+Admin can view all attendance sessions, edit individual records, lock/unlock sessions, mark excused absences with hours.
 
 ## Checklist
-- [ ] Create AttendanceOverview page: list all sessions by date/club
-- [ ] Create AttendanceSessionDetail: view all student records for a session
-- [ ] Create AttendanceEditForm: select status (present/excused/unexcused), input hours if present
-- [ ] Implement session lock/unlock toggle
-- [ ] Update attendance record with admin override flag and timestamp
+- [x] Create admin attendance overview page showing all sessions
+- [x] Display session list with date, club, lock status
+- [x] Click session to view all attendance records
+- [x] Edit individual record: change status (present/excused/unexcused), adjust hours
+- [x] Add admin_override flag to track admin changes
+- [x] Add session lock/unlock toggle
+- [x] Update attendance record with admin override flag and timestamp

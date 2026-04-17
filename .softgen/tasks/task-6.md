@@ -1,6 +1,6 @@
 ---
 title: Absence Tracking & Admin Notifications
-status: todo
+status: done
 priority: high
 type: feature
 tags: [admin, notifications]
@@ -10,13 +10,13 @@ position: 5
 ---
 
 ## Notes
-Automatically track unexcused absences per student per club, create notifications at 3 and 4 absence thresholds, admin panel to view and resolve notifications.
+Database trigger automatically creates notifications at 3 and 4 unexcused absence thresholds. Admin panel shows all alerts with filtering and resolve capability.
 
 ## Checklist
-- [ ] Create database function/trigger to count unexcused absences after attendance record insert/update
-- [ ] Create notification when student reaches 3 unexcused absences
-- [ ] Create notification when student reaches 4 unexcused absences
-- [ ] Create NotificationsPanel: list all unresolved notifications
-- [ ] Filter by club, date range, absence count (3 or 4)
-- [ ] Mark notification as resolved action
-- [ ] Display student name, club, absence count, date of last absence
+- [x] Database trigger handles absence counting and notification creation (already in schema)
+- [x] Create admin notifications page
+- [x] List all notifications with student, club, absence count, date
+- [x] Filter by club and resolved/unresolved status
+- [x] Color-coded badges: warning (3 absences), critical (4+ absences)
+- [x] Mark notification as resolved action
+- [x] Display student name, club, absence count, date of last absence

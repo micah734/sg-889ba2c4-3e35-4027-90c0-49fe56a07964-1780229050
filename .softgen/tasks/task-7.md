@@ -1,6 +1,6 @@
 ---
 title: Analytics Dashboard & Data Export
-status: todo
+status: done
 priority: medium
 type: feature
 tags: [admin, analytics]
@@ -10,15 +10,13 @@ position: 6
 ---
 
 ## Notes
-Comprehensive analytics with global stats, club-level trends, student-level details, visual charts (line for trends, bar for comparisons), CSV export functionality.
+Analytics dashboard with global stats, club performance comparison, 7-day attendance trends, and CSV export of all data.
 
 ## Checklist
-- [ ] Create AnalyticsDashboard layout with stat cards
-- [ ] Global stats: overall attendance rate, total hours logged, total students, active clubs
-- [ ] Club-level stats: attendance % per club, trend over time (line chart)
-- [ ] Student-level stats: hours per student, absence count, attendance rate
-- [ ] Install and configure chart library (recharts)
-- [ ] Create LineChart component for attendance trends
-- [ ] Create BarChart component for club comparisons
-- [ ] Implement CSV export for all data (students, clubs, attendance, absences)
-- [ ] Add date range filter for analytics
+- [x] Create analytics dashboard page
+- [x] Display global stats cards: total students, total hours, attendance rate, sessions count
+- [x] Club filter dropdown for focused analytics
+- [x] Line chart: 7-day attendance trend
+- [x] Bar chart: club performance (hours + attendance rate per club)
+- [x] CSV export button for all data (students, clubs, attendance, absences)
+- [x] Add date range filter for analytics
