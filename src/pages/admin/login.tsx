@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useRouter } from "next/router";
-import { signInWithEmail } from "@/services/authService";
+import { authService } from "@/services/authService";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,7 +19,9 @@ export default function AdminLogin() {
     setLoading(true);
 
     try {
-      await signInWithEmail(email, password);
+      const { error } = await authService.signIn(email, password);
+      if (error) throw new Error(error.message);
+      
       toast({ title: "Signed in successfully" });
       router.push("/admin/students");
     } catch (error) {

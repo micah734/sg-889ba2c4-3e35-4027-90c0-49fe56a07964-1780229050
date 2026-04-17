@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { signOut } from "@/services/authService";
+import { authService } from "@/services/authService";
 import { Button } from "@/components/ui/button";
 import { Users, Calendar, ClipboardCheck, Bell, BarChart3, LogOut } from "lucide-react";
 
@@ -8,7 +8,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   const handleSignOut = async () => {
-    await signOut();
+    await authService.signOut();
     router.push("/admin/login");
   };
 
