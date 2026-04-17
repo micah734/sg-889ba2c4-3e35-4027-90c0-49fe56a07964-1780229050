@@ -176,7 +176,7 @@ export default function AttendancePage() {
                       <TableCell className="font-medium">
                         <div className="flex items-center gap-2">
                           <Calendar className="h-4 w-4 text-muted-foreground" />
-                          {new Date(session.date).toLocaleDateString()}
+                          {new Date(session.session_date).toLocaleDateString()}
                         </div>
                       </TableCell>
                       <TableCell>{getClubName(session.club_id)}</TableCell>
@@ -223,7 +223,7 @@ export default function AttendancePage() {
           <Card>
             <CardHeader>
               <CardTitle>
-                {getClubName(selectedSession.club_id)} - {new Date(selectedSession.date).toLocaleDateString()}
+                {getClubName(selectedSession.club_id)} - {new Date(selectedSession.session_date).toLocaleDateString()}
               </CardTitle>
             </CardHeader>
             <CardContent>

@@ -110,7 +110,7 @@ export default function AnalyticsPage() {
         let query = supabase
           .from("attendance_records")
           .select("*, attendance_sessions!inner(*)")
-          .eq("attendance_sessions.date", date);
+          .eq("attendance_sessions.session_date", date);
 
         if (selectedClub !== "all") {
           query = query.eq("attendance_sessions.club_id", selectedClub);
@@ -159,7 +159,7 @@ export default function AnalyticsPage() {
         ["Date", "Club", "Student ID", "Student Name", "Grade", "Status", "Hours", "Admin Override"].join(","),
         ...records.map((r) =>
           [
-            r.attendance_sessions?.date,
+            r.attendance_sessions?.session_date,
             r.attendance_sessions?.clubs?.name,
             r.students?.student_id,
             r.students?.name,
