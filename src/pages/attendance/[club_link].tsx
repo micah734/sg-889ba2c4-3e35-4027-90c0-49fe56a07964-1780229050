@@ -96,11 +96,19 @@ export default function AttendancePage() {
       const today = new Date().toISOString().split("T")[0];
       const session = await attendanceService.getOrCreateSession(club.id, today);
 
-      const records = students.map((member) => ({
-        student_id: member.student_id,
-        status: attendanceData[member.student_id] as "present" | "excused" | "unexcused",
-        hours: attendanceData[member.student_id] === "present" ? 1 : undefined,
-      }));
+      const records = students.map((member) => {
+        const status = attendanceData[member.student_id] as "present" | "excused_absence" | "unexcused_absence" | "student_hour";
+        let hours = 0;
+        
+        if (status === "present") hours = 1;
+        else if (status === "student_hour") hours = 1;
+        
+        return {
+          student_id: member.student_id,
+          status,
+          hours: hours > 0 ? hours : undefined,
+        };
+      });
 
       await attendanceService.submitAttendance(session.id, records);
 
@@ -233,14 +241,22 @@ export default function AttendancePage() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold">Student Roster ({students.length})</h3>
-                <div className="flex gap-3 text-sm">
+                <div className="flex gap-3 text-sm flex-wrap">
                   <span className="flex items-center gap-1">
                     <div className="w-3 h-3 rounded-full bg-success"></div>
                     Present
                   </span>
                   <span className="flex items-center gap-1">
+                    <div className="w-3 h-3 rounded-full bg-primary"></div>
+                    Student Hour
+                  </span>
+                  <span className="flex items-center gap-1">
                     <div className="w-3 h-3 rounded-full bg-destructive"></div>
                     Unexcused
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <div className="w-3 h-3 rounded-full bg-secondary"></div>
+                    Excused
                   </span>
                 </div>
               </div>
@@ -253,22 +269,24 @@ export default function AttendancePage() {
                 <div className="space-y-3">
                   {students.map((member) => (
                     <Card key={member.id} className="p-4">
-                      <div className="flex items-center justify-between gap-4">
-                        <div className="flex-1">
-                          <p className="font-medium">{member.students?.name}</p>
-                          <div className="flex gap-2 mt-1">
-                            <Badge variant="outline" className="text-xs">
-                              {member.students?.student_id}
-                            </Badge>
-                            <Badge variant="secondary" className="text-xs">
-                              Grade {member.students?.grade}
-                            </Badge>
+                      <div className="flex flex-col gap-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex-1">
+                            <p className="font-medium">{member.students?.name}</p>
+                            <div className="flex gap-2 mt-1">
+                              <Badge variant="outline" className="text-xs">
+                                {member.students?.student_id}
+                              </Badge>
+                              <Badge variant="secondary" className="text-xs">
+                                Grade {member.students?.grade}
+                              </Badge>
+                            </div>
                           </div>
                         </div>
                         <RadioGroup
                           value={attendanceData[member.student_id] || "present"}
                           onValueChange={(value) => handleStatusChange(member.student_id, value)}
-                          className="flex gap-4"
+                          className="grid grid-cols-2 gap-3"
                         >
                           <div className="flex items-center space-x-2">
                             <RadioGroupItem value="present" id={`${member.student_id}-present`} />
@@ -280,12 +298,30 @@ export default function AttendancePage() {
                             </Label>
                           </div>
                           <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="unexcused" id={`${member.student_id}-unexcused`} />
+                            <RadioGroupItem value="student_hour" id={`${member.student_id}-student-hour`} />
+                            <Label
+                              htmlFor={`${member.student_id}-student-hour`}
+                              className="cursor-pointer text-primary font-medium"
+                            >
+                              Student Hour
+                            </Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="unexcused_absence" id={`${member.student_id}-unexcused`} />
                             <Label
                               htmlFor={`${member.student_id}-unexcused`}
                               className="cursor-pointer text-destructive font-medium"
                             >
-                              Absent
+                              Unexcused
+                            </Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="excused_absence" id={`${member.student_id}-excused`} />
+                            <Label
+                              htmlFor={`${member.student_id}-excused`}
+                              className="cursor-pointer text-muted-foreground font-medium"
+                            >
+                              Excused
                             </Label>
                           </div>
                         </RadioGroup>

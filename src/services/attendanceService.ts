@@ -6,28 +6,26 @@ export type AttendanceRecord = Tables<"attendance_records">;
 
 export const attendanceService = {
   async getOrCreateSession(clubId: string, sessionDate: string) {
-    const { data: existing, error: fetchError } = await supabase
+    const { data: existing, error: checkError } = await supabase
       .from("attendance_sessions")
       .select("*")
       .eq("club_id", clubId)
       .eq("session_date", sessionDate)
       .maybeSingle();
 
-    console.log("getOrCreateSession - fetch:", { existing, fetchError });
+    if (checkError) throw checkError;
 
-    if (existing) return existing;
+    if (existing) {
+      return existing;
+    }
 
     const { data, error } = await supabase
       .from("attendance_sessions")
-      .insert({
-        club_id: clubId,
-        session_date: sessionDate,
-        is_locked: false,
-      })
+      .insert({ club_id: clubId, session_date: sessionDate })
       .select()
       .single();
 
-    console.log("getOrCreateSession - create:", { data, error });
+    console.log("createSession:", { data, error });
     if (error) throw error;
     return data;
   },
@@ -47,7 +45,7 @@ export const attendanceService = {
     sessionId: string,
     records: Array<{
       student_id: string;
-      status: "present" | "excused" | "unexcused";
+      status: "present" | "excused_absence" | "unexcused_absence" | "student_hour";
       hours?: number;
     }>
   ) {
@@ -71,7 +69,7 @@ export const attendanceService = {
   async updateAttendanceRecord(
     recordId: string,
     updates: {
-      status?: "present" | "excused" | "unexcused";
+      status?: "present" | "excused_absence" | "unexcused_absence" | "student_hour";
       hours?: number | null;
       admin_override?: boolean;
     }
@@ -94,7 +92,7 @@ export const attendanceService = {
   async getAllSessions() {
     const { data, error } = await supabase
       .from("attendance_sessions")
-      .select("*, clubs(*)")
+      .select("*")
       .order("session_date", { ascending: false });
 
     console.log("getAllSessions:", { data, error });
@@ -128,54 +126,43 @@ export const attendanceService = {
   },
 
   async toggleSessionLock(sessionId: string, isLocked: boolean) {
-    const { data, error } = await supabase
-      .from("attendance_sessions")
-      .update({ is_locked: isLocked })
-      .eq("id", sessionId)
-      .select()
-      .single();
-
-    console.log("toggleSessionLock:", { data, error });
-    if (error) throw error;
-    return data;
+    return this.updateSession(sessionId, { is_locked: isLocked });
   },
 
   isWithinTimeWindow(
-    clubStartTime: string,
-    clubEndTime: string,
+    startTime: string,
+    endTime: string,
     windowMinutes: number
   ): { isWithin: boolean; message: string } {
     const now = new Date();
-    const currentTime = `${now.getHours().toString().padStart(2, "0")}:${now.getMinutes().toString().padStart(2, "0")}`;
+    const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:00`;
 
-    const [startHour, startMin] = clubStartTime.split(":").map(Number);
-    const [endHour, endMin] = clubEndTime.split(":").map(Number);
+    const parseTime = (timeStr: string) => {
+      const [hours, minutes] = timeStr.split(":").map(Number);
+      return hours * 60 + minutes;
+    };
 
-    const startDate = new Date(now);
-    startDate.setHours(startHour, startMin, 0, 0);
+    const currentMinutes = parseTime(currentTime);
+    const startMinutes = parseTime(startTime);
+    const endMinutes = parseTime(endTime);
 
-    const endDate = new Date(now);
-    endDate.setHours(endHour, endMin, 0, 0);
+    const windowStart = startMinutes - windowMinutes;
+    const windowEnd = endMinutes + windowMinutes;
 
-    const windowStart = new Date(startDate.getTime() - windowMinutes * 60000);
-    const windowEnd = new Date(endDate.getTime() + windowMinutes * 60000);
+    if (currentMinutes >= windowStart && currentMinutes <= windowEnd) {
+      return { isWithin: true, message: "Within attendance window" };
+    }
 
-    const isWithin = now >= windowStart && now <= windowEnd;
-
-    if (now < windowStart) {
+    if (currentMinutes < windowStart) {
       return {
         isWithin: false,
-        message: `Attendance window opens at ${windowStart.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
+        message: `Attendance opens at ${startTime} (${windowMinutes} minutes before class)`,
       };
     }
 
-    if (now > windowEnd) {
-      return {
-        isWithin: false,
-        message: `Attendance window closed at ${windowEnd.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
-      };
-    }
-
-    return { isWithin: true, message: "Within attendance window" };
+    return {
+      isWithin: false,
+      message: `Attendance closed at ${endTime} (${windowMinutes} minutes after class)`,
+    };
   },
 };

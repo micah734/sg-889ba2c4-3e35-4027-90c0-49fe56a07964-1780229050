@@ -81,11 +81,18 @@ export default function AttendancePage() {
     if (!editRecord) return;
 
     try {
-      await attendanceService.updateAttendanceRecord(editRecord.id, {
-        status: editFormData.status as "present" | "excused" | "unexcused",
-        hours: editFormData.status === "present" ? editFormData.hours : null,
+      const updates: any = {
+        status: editFormData.status as "present" | "excused_absence" | "unexcused_absence" | "student_hour",
         admin_override: true,
-      });
+      };
+
+      if (editFormData.status === "present" || editFormData.status === "student_hour") {
+        updates.hours = editFormData.hours;
+      } else {
+        updates.hours = null;
+      }
+
+      await attendanceService.updateAttendanceRecord(editRecord.id, updates);
 
       toast({ title: "Attendance record updated successfully" });
       
@@ -134,11 +141,20 @@ export default function AttendancePage() {
   const getStatusBadge = (status: string) => {
     const variants: Record<string, any> = {
       present: { variant: "default", className: "bg-success text-success-foreground" },
-      excused: { variant: "secondary", className: "" },
-      unexcused: { variant: "destructive", className: "" },
+      student_hour: { variant: "default", className: "bg-primary text-primary-foreground" },
+      excused_absence: { variant: "secondary", className: "" },
+      unexcused_absence: { variant: "destructive", className: "" },
     };
     const config = variants[status] || variants.present;
-    return <Badge {...config}>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge>;
+    
+    const labels: Record<string, string> = {
+      present: "Present",
+      student_hour: "Student Hour",
+      excused_absence: "Excused",
+      unexcused_absence: "Unexcused",
+    };
+    
+    return <Badge {...config}>{labels[status] || status}</Badge>;
   };
 
   return (
@@ -291,13 +307,14 @@ export default function AttendancePage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="present">Present</SelectItem>
-                  <SelectItem value="excused">Excused Absence</SelectItem>
-                  <SelectItem value="unexcused">Unexcused Absence</SelectItem>
+                  <SelectItem value="student_hour">Student Hour</SelectItem>
+                  <SelectItem value="excused_absence">Excused Absence</SelectItem>
+                  <SelectItem value="unexcused_absence">Unexcused Absence</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
-            {editFormData.status === "present" && (
+            {(editFormData.status === "present" || editFormData.status === "student_hour") && (
               <div className="space-y-2">
                 <Label htmlFor="hours">Hours</Label>
                 <Input
