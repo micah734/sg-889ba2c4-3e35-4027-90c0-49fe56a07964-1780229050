@@ -1,28 +1,34 @@
 import { useState, useEffect } from "react";
 import { AdminLayout } from "@/components/AdminLayout";
-import { clubService, type Club } from "@/services/clubService";
+import { clubService, type Club, type ClubMembership } from "@/services/clubService";
 import { studentService, type Student } from "@/services/studentService";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { UserPlus, Trash2, Search } from "lucide-react";
+import { UserPlus, Trash2, Search, Users, Calendar } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Checkbox } from "@/components/ui/checkbox";
+
+const DAYS_OF_WEEK = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
 export default function MembershipsPage() {
   const { toast } = useToast();
   const [clubs, setClubs] = useState<Club[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [selectedClub, setSelectedClub] = useState<string>("");
-  const [selectedStudent, setSelectedStudent] = useState<string>("");
   const [members, setMembers] = useState<any[]>([]);
+  const [availableStudents, setAvailableStudents] = useState<Student[]>([]);
+  const [addOpen, setAddOpen] = useState(false);
+  const [selectedStudents, setSelectedStudents] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [removeMembershipId, setRemoveMembershipId] = useState<string | null>(null);
 
   useEffect(() => {
     loadData();
@@ -30,9 +36,7 @@ export default function MembershipsPage() {
 
   useEffect(() => {
     if (selectedClub) {
-      loadMembers(selectedClub);
-    } else {
-      setMembers([]);
+      loadClubMembers();
     }
   }, [selectedClub]);
 
@@ -56,10 +60,20 @@ export default function MembershipsPage() {
     }
   };
 
-  const loadMembers = async (clubId: string) => {
+  const loadClubMembers = async () => {
+    if (!selectedClub) return;
+
     try {
-      const data = await clubService.getClubMembers(clubId);
-      setMembers(data);
+      const membersData = await clubService.getClubMembers(selectedClub);
+      setMembers(membersData);
+
+      const club = clubs.find((c) => c.id === selectedClub);
+      if (!club) return;
+
+      const memberIds = membersData.map((m) => m.student_id);
+      const available = students.filter((student) => !memberIds.includes(student.id));
+
+      setAvailableStudents(available);
     } catch (error) {
       console.error("Failed to load members:", error);
       toast({
@@ -70,243 +84,320 @@ export default function MembershipsPage() {
     }
   };
 
-  const handleAddMember = async () => {
-    if (!selectedClub || !selectedStudent) {
+  const handleAddMembers = async () => {
+    if (!selectedClub || selectedStudents.length === 0) {
       toast({
-        title: "Selection required",
-        description: "Please select both a club and a student",
+        title: "No students selected",
+        description: "Please select at least one student to add",
         variant: "destructive",
       });
       return;
     }
 
+    const club = clubs.find((c) => c.id === selectedClub);
+    if (!club) return;
+
     try {
-      await clubService.addMember(selectedClub, selectedStudent);
-      toast({ title: "Student added to club successfully" });
-      loadMembers(selectedClub);
-      setSelectedStudent("");
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "An error occurred";
-      
-      if (errorMessage.includes("unique_club_per_day") || errorMessage.includes("already assigned")) {
-        const club = clubs.find((c) => c.id === selectedClub);
+      const results = await Promise.allSettled(
+        selectedStudents.map((studentId) => clubService.addMember(selectedClub, studentId))
+      );
+
+      const successful = results.filter((r) => r.status === "fulfilled").length;
+      const failed = results.filter((r) => r.status === "rejected");
+
+      if (successful > 0) {
         toast({
-          title: "Student already has a club on this day",
-          description: club ? `This student is already assigned to a club on ${club.day_of_week}` : "This student is already assigned to a club on this day",
-          variant: "destructive",
+          title: "Students added successfully",
+          description: `${successful} student${successful > 1 ? "s" : ""} added to ${club.name}`,
         });
-      } else {
+      }
+
+      if (failed.length > 0) {
+        const errorMsg = failed[0].status === "rejected" ? failed[0].reason?.message : "Unknown error";
         toast({
-          title: "Failed to add member",
-          description: errorMessage,
+          title: "Some students could not be added",
+          description: errorMsg.includes("already assigned")
+            ? "Some students are already assigned to another club on this day"
+            : errorMsg,
           variant: "destructive",
         });
       }
+
+      loadClubMembers();
+      setSelectedStudents([]);
+      setAddOpen(false);
+    } catch (error) {
+      toast({
+        title: "Failed to add members",
+        description: error instanceof Error ? error.message : "An error occurred",
+        variant: "destructive",
+      });
     }
   };
 
   const handleRemoveMember = async () => {
-    if (!removeMembershipId) return;
+    if (!deleteId) return;
 
     try {
-      await clubService.removeMember(removeMembershipId);
-      toast({ title: "Student removed from club successfully" });
-      if (selectedClub) {
-        loadMembers(selectedClub);
-      }
+      await clubService.removeMember(deleteId);
+      toast({ title: "Member removed successfully" });
+      loadClubMembers();
     } catch (error) {
       toast({
-        title: "Failed to remove member",
+        title: "Remove failed",
         description: error instanceof Error ? error.message : "An error occurred",
         variant: "destructive",
       });
     } finally {
-      setRemoveMembershipId(null);
+      setDeleteId(null);
     }
   };
 
-  const filteredStudents = students.filter((student) => {
-    if (!searchQuery) return true;
-    const query = searchQuery.toLowerCase();
-    return (
-      student.name.toLowerCase().includes(query) ||
-      student.student_id.toLowerCase().includes(query) ||
-      student.grade.toLowerCase().includes(query)
+  const toggleStudentSelection = (studentId: string) => {
+    setSelectedStudents((prev) =>
+      prev.includes(studentId) ? prev.filter((id) => id !== studentId) : [...prev, studentId]
     );
-  });
+  };
+
+  const selectAllFiltered = () => {
+    const filtered = getFilteredStudents();
+    const allSelected = filtered.every((s) => selectedStudents.includes(s.id));
+
+    if (allSelected) {
+      setSelectedStudents(selectedStudents.filter((id) => !filtered.find((s) => s.id === id)));
+    } else {
+      const newSelections = filtered.filter((s) => !selectedStudents.includes(s.id)).map((s) => s.id);
+      setSelectedStudents([...selectedStudents, ...newSelections]);
+    }
+  };
+
+  const getFilteredStudents = () => {
+    return availableStudents.filter(
+      (student) =>
+        student.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        student.student_id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        student.grade.toString().includes(searchQuery)
+    );
+  };
 
   const selectedClubData = clubs.find((c) => c.id === selectedClub);
+  const capitalize = (str: string) => str.charAt(0).toUpperCase() + str.slice(1);
+  const filteredStudents = getFilteredStudents();
 
   return (
     <AdminLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold">Club Memberships</h1>
-          <p className="text-muted-foreground">Assign students to clubs (one per day)</p>
+          <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+            Club Memberships
+          </h1>
+          <p className="text-muted-foreground mt-2">Assign students to clubs with smart conflict detection</p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Add Member</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="club-select">Select Club</Label>
-                <Select value={selectedClub} onValueChange={setSelectedClub}>
-                  <SelectTrigger id="club-select">
-                    <SelectValue placeholder="Choose a club" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {clubs.map((club) => (
-                      <SelectItem key={club.id} value={club.id}>
-                        {club.name} ({club.day_of_week})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+        <Card className="border-2">
+          <CardHeader>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
+                <Calendar className="h-5 w-5 text-white" />
               </div>
+              <div className="flex-1">
+                <CardTitle>Select Club</CardTitle>
+                <CardDescription>Choose a club to manage its members</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Select value={selectedClub} onValueChange={setSelectedClub}>
+              <SelectTrigger className="w-full max-w-md">
+                <SelectValue placeholder="Select a club" />
+              </SelectTrigger>
+              <SelectContent>
+                {clubs.map((club) => (
+                  <SelectItem key={club.id} value={club.id}>
+                    {club.name} - {capitalize(club.day_of_week)} ({club.start_time} - {club.end_time})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </CardContent>
+        </Card>
 
-              {selectedClub && (
-                <>
-                  <div className="space-y-2">
-                    <Label htmlFor="student-search">Search Student</Label>
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="student-search"
-                        placeholder="Name, ID, or grade..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-9"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="student-select">Select Student</Label>
-                    <Select value={selectedStudent} onValueChange={setSelectedStudent}>
-                      <SelectTrigger id="student-select">
-                        <SelectValue placeholder="Choose a student" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {filteredStudents.length === 0 ? (
-                          <div className="p-4 text-center text-sm text-muted-foreground">
-                            No students found
-                          </div>
-                        ) : (
-                          filteredStudents.map((student) => (
-                            <SelectItem key={student.id} value={student.id}>
-                              {student.name} ({student.student_id}) - Grade {student.grade}
-                            </SelectItem>
-                          ))
-                        )}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <Button onClick={handleAddMember} disabled={!selectedStudent} className="w-full">
-                    <UserPlus className="h-4 w-4 mr-2" />
-                    Add to Club
-                  </Button>
-                </>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
+        {selectedClub && selectedClubData && (
+          <Card className="border-2">
             <CardHeader>
-              <CardTitle>
-                {selectedClubData ? `${selectedClubData.name} Members` : "Select a club"}
-              </CardTitle>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-success to-success/60 flex items-center justify-center">
+                    <Users className="h-5 w-5 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-xl">{selectedClubData.name} Members</CardTitle>
+                    <CardDescription>
+                      {members.length} student{members.length !== 1 ? "s" : ""} enrolled
+                    </CardDescription>
+                  </div>
+                </div>
+                <Button onClick={() => setAddOpen(true)} className="gap-2">
+                  <UserPlus className="h-4 w-4" />
+                  Add Students
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
-              {!selectedClub ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  Select a club to view and manage members
-                </div>
-              ) : loading ? (
+              {loading ? (
                 <div className="text-center py-8 text-muted-foreground">Loading members...</div>
               ) : members.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  No members yet. Add students to this club.
+                <div className="text-center py-12">
+                  <Users className="h-12 w-12 mx-auto text-muted-foreground/20 mb-4" />
+                  <p className="text-muted-foreground mb-4">No students assigned to this club yet</p>
+                  <Button onClick={() => setAddOpen(true)} variant="outline" className="gap-2">
+                    <UserPlus className="h-4 w-4" />
+                    Add Students
+                  </Button>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  {members.map((member) => (
-                    <div
-                      key={member.id}
-                      className="flex items-center justify-between p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors"
-                    >
-                      <div>
-                        <p className="font-medium">{member.students?.name}</p>
-                        <div className="flex gap-2 mt-1">
-                          <Badge variant="outline">{member.students?.student_id}</Badge>
-                          <Badge variant="secondary">Grade {member.students?.grade}</Badge>
-                        </div>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setRemoveMembershipId(member.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        {selectedClub && members.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle>All Members</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Student ID</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Grade</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {members.map((member) => (
-                    <TableRow key={member.id}>
-                      <TableCell className="font-mono">{member.students?.student_id}</TableCell>
-                      <TableCell className="font-medium">{member.students?.name}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline">Grade {member.students?.grade}</Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setRemoveMembershipId(member.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Student ID</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Grade</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {members.map((member) => (
+                      <TableRow key={member.id}>
+                        <TableCell className="font-mono text-sm">{member.students?.student_id}</TableCell>
+                        <TableCell className="font-medium">{member.students?.name}</TableCell>
+                        <TableCell>
+                          <Badge variant="secondary">Grade {member.students?.grade}</Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setDeleteId(member.id)}
+                            className="text-destructive hover:text-destructive"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
         )}
       </div>
 
-      <AlertDialog open={!!removeMembershipId} onOpenChange={() => setRemoveMembershipId(null)}>
+      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="text-2xl">Add Students to {selectedClubData?.name}</DialogTitle>
+            <DialogDescription>
+              Select multiple students to add at once. Conflicts with other {selectedClubData?.day_of_week} clubs will be prevented.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 flex-1 overflow-hidden flex flex-col">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by name, ID, or grade..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+
+            {filteredStudents.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground">
+                {availableStudents.length === 0
+                  ? "All students are already assigned to this club"
+                  : "No students found matching your search"}
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between px-1">
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      checked={filteredStudents.length > 0 && filteredStudents.every((s) => selectedStudents.includes(s.id))}
+                      onCheckedChange={selectAllFiltered}
+                    />
+                    <Label className="text-sm font-medium cursor-pointer" onClick={selectAllFiltered}>
+                      Select all ({filteredStudents.length} students)
+                    </Label>
+                  </div>
+                  {selectedStudents.length > 0 && (
+                    <Badge variant="secondary" className="gap-1">
+                      <UserPlus className="h-3 w-3" />
+                      {selectedStudents.length} selected
+                    </Badge>
+                  )}
+                </div>
+
+                <div className="border rounded-lg overflow-auto flex-1">
+                  <Table>
+                    <TableHeader className="sticky top-0 bg-background z-10">
+                      <TableRow>
+                        <TableHead className="w-12"></TableHead>
+                        <TableHead>Student ID</TableHead>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Grade</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredStudents.map((student) => (
+                        <TableRow
+                          key={student.id}
+                          className="cursor-pointer hover:bg-muted/50"
+                          onClick={() => toggleStudentSelection(student.id)}
+                        >
+                          <TableCell>
+                            <Checkbox
+                              checked={selectedStudents.includes(student.id)}
+                              onCheckedChange={() => toggleStudentSelection(student.id)}
+                            />
+                          </TableCell>
+                          <TableCell className="font-mono text-sm">{student.student_id}</TableCell>
+                          <TableCell className="font-medium">{student.name}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline">Grade {student.grade}</Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => {
+              setAddOpen(false);
+              setSelectedStudents([]);
+              setSearchQuery("");
+            }}>
+              Cancel
+            </Button>
+            <Button onClick={handleAddMembers} disabled={selectedStudents.length === 0} className="gap-2">
+              <UserPlus className="h-4 w-4" />
+              Add {selectedStudents.length} Student{selectedStudents.length !== 1 ? "s" : ""}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove Member</AlertDialogTitle>
+            <AlertDialogTitle>Remove Student from Club?</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to remove this student from the club?
+              This will remove the student from {selectedClubData?.name}. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

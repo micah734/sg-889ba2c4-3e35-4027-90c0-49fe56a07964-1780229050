@@ -10,7 +10,7 @@ interface SEOProps {
 // SEO elements that can be used in _document.tsx (returns JSX without Head wrapper)
 export function SEOElements({
   title = "Club Attendance",
-  description = "Welcome to my app",
+  description = "BBGZ Club Attendance Tracker",
   image = "/og-image.png",
   url,
 }: SEOProps) {
