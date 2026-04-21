@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { UserPlus, Trash2, Search, Users, Calendar } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "@/lib/utils";
 
 const DAYS_OF_WEEK = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
@@ -314,65 +315,44 @@ export default function MembershipsPage() {
             </div>
 
             {filteredStudents.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">
-                {availableStudents.length === 0
-                  ? "All students are already assigned to this club"
-                  : "No students found matching your search"}
+              <div className="text-center py-12">
+                <Users className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
+                <p className="text-muted-foreground">
+                  {searchQuery ? "No students found matching your search" : "No students available to add"}
+                </p>
               </div>
             ) : (
-              <>
-                <div className="flex items-center justify-between px-1">
-                  <div className="flex items-center gap-2">
+              <div className="space-y-2">
+                {filteredStudents.map((student) => (
+                  <div
+                    key={student.id}
+                    onClick={() => toggleStudentSelection(student.id)}
+                    className={cn(
+                      "flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all",
+                      selectedStudents.includes(student.id)
+                        ? "bg-primary/5 border-primary"
+                        : "hover:bg-muted/50 border-border"
+                    )}
+                  >
                     <Checkbox
-                      checked={filteredStudents.length > 0 && filteredStudents.every((s) => selectedStudents.includes(s.id))}
-                      onCheckedChange={selectAllFiltered}
+                      checked={selectedStudents.includes(student.id)}
+                      onCheckedChange={() => toggleStudentSelection(student.id)}
+                      onClick={(e) => e.stopPropagation()}
                     />
-                    <Label className="text-sm font-medium cursor-pointer" onClick={selectAllFiltered}>
-                      Select all ({filteredStudents.length} students)
-                    </Label>
+                    <div className="flex-1">
+                      <p className="font-medium">{student.name}</p>
+                      <div className="flex gap-2 mt-1">
+                        <Badge variant="outline" className="text-xs font-mono">
+                          {student.student_id}
+                        </Badge>
+                        <Badge variant="secondary" className="text-xs">
+                          Grade {student.grade}
+                        </Badge>
+                      </div>
+                    </div>
                   </div>
-                  {selectedStudents.length > 0 && (
-                    <Badge variant="secondary" className="gap-1">
-                      <UserPlus className="h-3 w-3" />
-                      {selectedStudents.length} selected
-                    </Badge>
-                  )}
-                </div>
-
-                <div className="border rounded-lg overflow-auto flex-1">
-                  <Table>
-                    <TableHeader className="sticky top-0 bg-background z-10">
-                      <TableRow>
-                        <TableHead className="w-12"></TableHead>
-                        <TableHead>Student ID</TableHead>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Grade</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredStudents.map((student) => (
-                        <TableRow
-                          key={student.id}
-                          className="cursor-pointer hover:bg-muted/50"
-                          onClick={() => toggleStudentSelection(student.id)}
-                        >
-                          <TableCell>
-                            <Checkbox
-                              checked={selectedStudents.includes(student.id)}
-                              onCheckedChange={() => toggleStudentSelection(student.id)}
-                            />
-                          </TableCell>
-                          <TableCell className="font-mono text-sm">{student.student_id}</TableCell>
-                          <TableCell className="font-medium">{student.name}</TableCell>
-                          <TableCell>
-                            <Badge variant="outline">Grade {student.grade}</Badge>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </>
+                ))}
+              </div>
             )}
           </div>
 
