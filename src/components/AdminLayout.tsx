@@ -35,7 +35,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
   }, []);
 
   const checkAuth = async () => {
-    const session = await authService.getSession();
+    const session = await authService.getCurrentSession();
     if (!session) {
       router.push("/admin/login");
     } else {
